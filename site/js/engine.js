@@ -1,5 +1,5 @@
 // All the math. No page code in here, so it can be tested on its own.
-import { CARDS, PROGRAMS, CATEGORIES, GOALS } from './data.js';
+import { CARDS, PROGRAMS, CATEGORIES, GOALS, HOUSEHOLDS, PAIRS } from './data.js';
 
 export const cardById = (id) => CARDS.find((c) => c.id === id);
 const holder = (cardIds) => (id) => cardIds.includes(id);
@@ -39,8 +39,9 @@ export function walletValue(balances, cardIds, kinds = ALL_KINDS) {
 }
 
 /** Which card to use for each category, respecting yearly spending caps. */
-export function bestCards(monthlySpend, cardIds, kinds = ALL_KINDS) {
-  const cents = Object.fromEntries(programsFor(cardIds).map((id) => [id, bestOption(id, cardIds, kinds)?.typical ?? 0]));
+export function bestCards(monthlySpend, cardIds, kinds = ALL_KINDS, valueWith = cardIds) {
+  // valueWith: the full set of cards that decides what the points are worth.
+  const cents = Object.fromEntries(programsFor(cardIds).map((id) => [id, bestOption(id, valueWith, kinds)?.typical ?? 0]));
   const rows = CATEGORIES.map((category) => {
     const tiers = cardIds.map(cardById).filter(Boolean).flatMap((card) => {
       const base = card.rates.other;
@@ -165,4 +166,175 @@ function newCardAdvice({ kinds, months, spend, cards, balances, credit, carriesB
     .sort((a, b) => b.net - a.net);
 
   return picks.length ? { status: 'consider', picks: picks.slice(0, 2) } : { status: 'none-fit', picks: [] };
+}
+
+/* ---------- Getting more back ---------- */
+
+const usedPerks = (cards, used, today) => cards.reduce((s, id) => s + perkSummary(id, used[id] || [], today).used, 0);
+const allPerks = (cards, today) => cards.reduce((s, id) => s + perkSummary(id, [], today).possible, 0);
+const allFees = (cards) => cards.reduce((s, id) => s + cardById(id).fee, 0);
+
+/** What you get back on a year of spending, one improvement at a time. */
+export function returnLadder({ spend, cards, used = {}, today }) {
+  const yearSpend = totalSpend(spend) * 12;
+  const oneCard = bestSingleCard(spend, cards, ['cash'])?.total ?? 0;
+  const rightCards = bestCards(spend, cards, ['cash']).total;
+  const bestUse = bestCards(spend, cards).total;
+  const perks = usedPerks(cards, used, today);
+  const fees = allFees(cards);
+  const net = bestUse + perks - fees;
+  return { yearSpend, oneCard, rightCards, bestUse, perks, fees, net, per100: (n) => (yearSpend > 0 ? (n / yearSpend) * 100 : 0) };
+}
+
+/** The card that pays the most for one purchase, and what it pays per dollar. */
+export function bestForPurchase(categoryId, cardIds, kinds = ALL_KINDS) {
+  return bestCards({}, cardIds, kinds).rows.find((r) => r.category.id === categoryId)?.parts[0] ?? null;
+}
+
+/** Add up a coupon, portal, card offer and card rewards on one purchase. */
+export function stackPurchase({ price, coupon = 0, portal = 0, offer = 0, category, cards, kinds }) {
+  if (!(price > 0) || coupon >= price) return null;
+  const paid = price - coupon;
+  const pick = bestForPurchase(category, cards, kinds);
+  const parts = { coupon, portal: (paid * portal) / 100, offer: Math.min(offer, paid), card: pick ? paid * pick.perDollar : 0 };
+  const total = Math.min(price, parts.coupon + parts.portal + parts.offer + parts.card);
+  return { paid, pick, parts, total, percent: (total / price) * 100 };
+}
+
+/** Is it worth paying a card fee on a bill? */
+export function feeCheck({ amount, feePercent, bonus = 0, cards, kinds }) {
+  if (!(amount > 0)) return null;
+  const pick = bestForPurchase('other', cards, kinds);
+  const fee = (amount * feePercent) / 100;
+  const rewards = pick ? amount * pick.perDollar : 0;
+  return { pick, fee, rewards, bonus, net: rewards + bonus - fee };
+}
+
+/** Second cards that would lift the points you already earn. Bonuses are left out. */
+export function pairings({ cards, balances, spend }) {
+  return PAIRS.filter((p) => p.have.some((id) => cards.includes(id)) && !p.without.some((id) => cards.includes(id))).map((p) => {
+    const card = cardById(p.add);
+    const wallet = [...cards, p.add];
+    const saved = walletValue(balances, wallet) - walletValue(balances, cards);
+    const yearly = bestCards(spend, wallet).total - bestCards(spend, cards).total;
+    return { card, saved, yearly, net: saved + yearly - card.fee };
+  }).sort((a, b) => b.net - a.net);
+}
+
+/** Dollar values for the plays this site can work out. */
+export function playValues({ cards, balances, spend, used = {}, today }) {
+  const l = returnLadder({ spend, cards, used, today });
+  return {
+    cards: l.rightCards - l.oneCard,
+    redeem: walletValue(balances, cards) - walletValue(balances, cards, ['cash']),
+    perks: allPerks(cards, today) - l.perks,
+    pair: Math.max(0, pairings({ cards, balances, spend })[0]?.net ?? 0),
+  };
+}
+
+/* ---------- Card strategy from income and credit score ---------- */
+
+/** Typical monthly card spending for a household income, by category. */
+export function estimateSpend(income) {
+  if (!(income > 0)) return {};
+  const table = HOUSEHOLDS.byIncome;
+  let total = table[table.length - 1][1];
+  if (income <= table[0][0]) total = table[0][1];
+  else for (let i = 1; i < table.length; i++) {
+    const [x0, y0] = table[i - 1];
+    const [x1, y1] = table[i];
+    if (income <= x1) { total = y0 + ((income - x0) / (x1 - x0)) * (y1 - y0); break; }
+  }
+  // Many low-income households spend more than they earn. Never plan on that.
+  const scale = Math.min(total, income * 0.8) / HOUSEHOLDS.averageTotal;
+  return Object.fromEntries(Object.entries(HOUSEHOLDS.yearly).map(([id, n]) => [id, Math.round((n * scale) / 12 / 5) * 5]));
+}
+
+const YEAR = 12;
+const POSTING = 2; // months for a bonus to arrive
+
+/** Put picks in order and give each a start month. Null if they do not fit in a year. */
+function schedule(picks, gap) {
+  // Chase counts cards from every bank, so its cards go first.
+  // Copies, so trying one option never changes the dates of another.
+  const ordered = picks.map((p) => ({ ...p })).sort((a, b) => (b.card.issuer === 'Chase') - (a.card.issuer === 'Chase') || b.score - a.score);
+  let start = 0;
+  for (const p of ordered) {
+    p.start = start;
+    if (start + p.monthsToSpend + POSTING > YEAR) return null;
+    start += Math.max(gap, p.monthsToSpend);
+  }
+  return ordered;
+}
+
+/**
+ * Which cards to apply for, in what order, and how much to put on each.
+ * Uses only the spending given. It never assumes extra spending.
+ */
+export function buildStrategy({ spend, cards, balances = {}, kinds = ALL_KINDS, credit, carriesBalance, recentCards = 0, maxFee = 0, maxCards = 2 }) {
+  const monthly = totalSpend(spend);
+  const yearly = (wallet) => bestCards(spend, wallet, kinds).total;
+  const settle = cards.length ? bestSingleCard(spend, cards, ['cash']).total : monthly * YEAR * 0.01;
+  const base = { monthly, settle, picks: [] };
+
+  if (carriesBalance) return { ...base, status: 'pay-debt' };
+  if (credit === 'low') return { ...base, status: 'build-credit' };
+  if (credit === 'unknown') return { ...base, status: 'check-score' };
+  if (monthly <= 0) return { ...base, status: 'need-spending' };
+
+  const gap = credit === 'great' ? 3 : 6;
+  let picks = [];
+  while (picks.length < maxCards) {
+    const wallet = [...cards, ...picks.map((p) => p.card.id)];
+    const options = CARDS.filter((c) => !wallet.includes(c.id) && c.fee <= maxFee)
+      .filter((c) => !(c.premium && credit !== 'great'))
+      .filter((c) => !(c.issuer === 'Chase' && recentCards + picks.length >= 5))
+      .map((card) => {
+        const after = [...wallet, card.id];
+        const monthsToSpend = Math.max(1, Math.ceil(card.offer.spend / monthly));
+        const bonus = worth(card.offer.value, bestOption(card.program, after, kinds)?.typical ?? 0);
+        const unlocked = walletValue(balances, after, kinds) - walletValue(balances, wallet, kinds);
+        // Judge over two years, so a big bonus cannot hide a card that costs more than it earns.
+        const score = bonus + unlocked + 2 * (yearly(after) - yearly(wallet)) - feesOver(card, 24);
+        return { card, monthsToSpend, score };
+      })
+      .filter((p) => p.monthsToSpend <= p.card.offer.months && p.score >= 100)
+      .sort((a, b) => b.score - a.score);
+    const next = options.map((p) => schedule([...picks, p], gap)).find(Boolean);
+    if (!next) break;
+    picks = next;
+  }
+  if (!picks.length) return { ...base, status: 'none-fit' };
+
+  const wallet = [...cards, ...picks.map((p) => p.card.id)];
+  for (const p of picks) {
+    p.perMonth = p.card.offer.spend / p.monthsToSpend;
+    p.bonus = worth(p.card.offer.value, bestOption(p.card.program, wallet, kinds)?.typical ?? 0);
+  }
+
+  // Walk through the first year. While chasing a bonus, everything goes on that card.
+  let everyday = 0;
+  for (let m = 0; m < YEAR; m++) {
+    const chasing = picks.find((p) => m >= p.start && m < p.start + p.monthsToSpend);
+    const inUse = chasing ? [chasing.card.id] : [...cards, ...picks.filter((p) => p.start <= m).map((p) => p.card.id)];
+    everyday += bestCards(spend, inUse, kinds, wallet).total / YEAR;
+  }
+  const bonuses = picks.reduce((s, p) => s + p.bonus, 0);
+  const firstFees = picks.reduce((s, p) => s + feesOver(p.card, YEAR), 0);
+  const laterFees = picks.reduce((s, p) => s + p.card.fee, 0);
+
+  const best = bestCards(spend, wallet, kinds);
+  const split = wallet.map((id) => {
+    const parts = best.rows.flatMap((r) => r.parts.filter((p) => p.card.id === id && p.amount > 0).map((p) => ({ ...p, category: r.category })));
+    return {
+      card: cardById(id), isNew: !cards.includes(id), categories: parts.map((p) => p.category),
+      yearly: parts.reduce((s, p) => s + p.amount, 0), earns: parts.reduce((s, p) => s + p.value, 0),
+    };
+  }).sort((a, b) => b.yearly - a.yearly);
+
+  return {
+    ...base, status: 'ready', picks, split, everyday, bonuses, firstFees, laterFees,
+    yearOne: everyday + bonuses - firstFees,
+    later: best.total - laterFees,
+  };
 }

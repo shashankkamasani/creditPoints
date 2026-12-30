@@ -652,3 +652,128 @@ export const GOALS = {
   shop: { label: 'Something I want to buy', kinds: ['cash', 'shop', 'gift'], amount: 600 },
   trip: { label: 'A trip', kinds: ['transfer', 'travel', 'cash'], amount: 1500 },
 };
+
+// Cards that make each other's points worth more.
+export const PAIRS = [
+  { have: ['cfu', 'cff'], without: ['csp', 'csr'], add: 'csp' },
+  { have: ['savor', 'quicksilver'], without: ['venture', 'venturex'], add: 'venture' },
+  { have: ['citisp'], without: ['citidc'], add: 'citidc' },
+  { have: ['citidc'], without: ['citisp'], add: 'citisp' },
+];
+
+// Ways to get more back for the same spending. value names a figure the site
+// can work out for this person (see playValues in engine.js).
+export const PLAYS = [
+  {
+    id: 'rightcard', level: 'Easy', value: 'cards', link: ['#/spend', 'See your cheat sheet'],
+    name: 'Use the right card for each purchase',
+    why: 'The same groceries can earn 1% on one card and 4% on another.',
+    steps: ['Open your cheat sheet.', 'Put a small label on each card, like "food" or "gas".', 'Change the saved card in your apps to match.'],
+    watch: 'Two or three cards are plenty. If it gets confusing, go back to one good card.',
+  },
+  {
+    id: 'redeem', level: 'Easy', value: 'redeem', link: ['#/points', 'Compare your options'],
+    name: 'Stop taking the worst deal for your points',
+    why: 'You already earned them. Where you spend them can double what you get.',
+    steps: ['Look at your options, best to worst.', 'Pick the best one that fits your life.', 'Check any deal before you redeem.'],
+    watch: 'A great travel deal is worth nothing if you were never going to take the trip.',
+  },
+  {
+    id: 'perks', level: 'Easy', value: 'perks', link: ['#/perks', 'Tick the ones you use'],
+    name: "Use the credits you're already paying for",
+    why: 'Annual fees are partly prepaid perks. Unused ones are money lost.',
+    steps: ['Tick the perks you would use anyway.', 'Turn on the ones that need it.', 'Set a phone reminder for the monthly and quarterly ones.'],
+    watch: 'Do not buy things just to use a credit.',
+  },
+  {
+    id: 'portal', level: 'Easy',
+    name: 'Click through a shopping portal first',
+    why: 'Portals like Rakuten pay you for starting there. Your card rewards come on top.',
+    steps: ['Before buying online, open a portal and search for the store.', 'Click through to the store from the portal.', 'Pay with your best card as usual.'],
+    watch: 'Using a coupon code the portal does not list can cancel your cash back. With an Amex points card, Rakuten can pay 1 point in place of each cent, but its terms ask you to pay with an eligible Amex.',
+  },
+  {
+    id: 'offers', level: 'Easy',
+    name: 'Turn on the offers in your card app',
+    why: 'Amex, Chase and others give money back at certain stores, but only if you add the offer first.',
+    steps: ['Open your card app and find the offers section.', 'Add the ones for places you already shop.', 'Pay with that same card before the offer ends.'],
+    watch: 'Each offer has its own minimum and end date.',
+  },
+  {
+    id: 'bonus', level: 'Some effort', link: ['#/plan', 'See if a new card fits'],
+    name: 'Time a new card with a big purchase you already planned',
+    why: 'A welcome bonus can return 10% or more on that spending. Nothing else comes close.',
+    steps: ['List big costs coming up, like insurance, a laptop or moving.', 'Open one card shortly before.', 'Reach the required amount with those costs, and pay it off in full.'],
+    watch: 'Chase usually says no if you opened 5 or more cards in 24 months. Amex usually gives one bonus per card, per lifetime, so wait for a good one.',
+  },
+  {
+    id: 'pair', level: 'Some effort', value: 'pair',
+    name: 'Pair cards that make each other stronger',
+    why: 'Some no-fee cards earn points that are worth more once you hold a second card from the same bank.',
+    steps: ['Chase: a Freedom card plus a Sapphire.', 'Citi: Double Cash plus Strata Premier.', 'Capital One: Savor or Quicksilver plus a Venture.'],
+    watch: 'The second card often has a fee. Count that before you add it.',
+  },
+  {
+    id: 'transferbonus', level: 'Some effort',
+    name: 'Wait for a transfer bonus',
+    why: 'Banks sometimes add extra when you move points to a certain airline or hotel. In December 2026, Chase added 40% for Virgin Atlantic.',
+    steps: ['Find the flight or hotel you want first.', "Check your bank's transfer page for a bonus.", 'Move only the points you need, then book right away.'],
+    watch: 'A bonus is not a reason to move points without a plan. Transfers cannot be undone.',
+  },
+  {
+    id: 'retention', level: 'Some effort',
+    name: 'Ask for an offer before you pay the annual fee',
+    why: 'Banks sometimes give points or a credit to keep you.',
+    steps: ['Wait until the fee appears on your statement.', 'Call or chat, and say you are deciding whether the fee is worth it.', 'Ask if there are any offers on your account.'],
+    watch: 'You often have about 30 days after the fee appears to cancel and get it back. Confirm that with your bank.',
+  },
+  {
+    id: 'downgrade', level: 'Some effort',
+    name: 'Downgrade a card instead of closing it',
+    why: 'You stop paying the fee and keep the account and its credit limit, which helps your score.',
+    steps: ['Ask the bank which no-fee cards you can switch to.', 'Use or move your points first.', 'Confirm the fee refund before you agree.'],
+    watch: 'A no-fee card may not let you move points to airlines. You also usually miss the new card\'s welcome bonus.',
+  },
+  {
+    id: 'team', level: 'Some effort',
+    name: 'Team up with someone at home',
+    why: 'Many cards pay you for referring a friend or partner, and they can earn their own welcome bonus.',
+    steps: ['One person opens the card first.', 'They send a referral link to the other.', 'Take turns, so each required amount is met with normal spending.'],
+    watch: 'Each person applies for themselves and pays their own bill. Never open a card in someone else\'s name.',
+  },
+  {
+    id: 'billfee', level: 'Be careful',
+    name: 'Pay a bill that charges a card fee',
+    why: 'It usually loses money. It can win when it gets you to a large welcome bonus.',
+    steps: ['Find the fee. For federal taxes, the two IRS card processors charge 1.75% and 1.85%.', 'Put the numbers into the fee calculator.', 'Do it only if you come out ahead and have the cash ready.'],
+    watch: 'If you cannot pay the card off that month, interest will cost more than you gain.',
+  },
+  {
+    id: 'giftcards', level: 'Be careful',
+    name: 'Buy store gift cards where you earn the most',
+    why: 'A supermarket card can earn 3% to 6% on a gift card for a store where you would earn 1%.',
+    steps: ['Pick a store you are about to shop at anyway.', 'Buy one gift card at a supermarket, with your grocery card.', 'Use it soon.'],
+    watch: 'Banks can take back points on gift cards. Keep it small, and never do it while working toward a welcome bonus.',
+  },
+];
+
+export const LINES = [
+  ['Carrying a balance', 'At 25% interest, one month costs about 2%. That is more than most cards pay back.'],
+  ['Buying gift cards or money orders to cash them out', 'This is called manufactured spending. Banks have closed accounts and wiped out points over it.'],
+  ['Returning things after you earn a bonus', 'The bank can take the bonus back.'],
+  ['Making up numbers on an application', 'Lying about your income is fraud.'],
+  ['Selling your points', 'It breaks program rules and can get your account closed.'],
+  ['Opening cards before a mortgage or car loan', 'New applications can lower your score just when you need it.'],
+];
+
+// US Bureau of Labor Statistics, Consumer Expenditures 2025 (released Oct 29, 2026).
+// Average household income before taxes, and average total spending, by income fifth.
+export const HOUSEHOLDS = {
+  byIncome: [[18125, 37935], [46080, 51405], [78584, 68983], [126349, 92250], [286188, 159512]],
+  averageTotal: 81905,
+  // Yearly averages for things people usually put on a card. Leaves out housing,
+  // utilities, insurance, health care and car purchases.
+  // Our own splits: transport is half transit and half flights, and $480 of
+  // entertainment is streaming. Online shopping is counted in "other".
+  yearly: { groceries: 6491, dining: 4142, gas: 2503, transit: 600, flights: 599, drugstores: 672, streaming: 480, other: 11134 },
+};

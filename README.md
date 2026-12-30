@@ -6,6 +6,7 @@ A website that shows what your credit card points and perks are worth, and how t
 - **Use my points**: every way to redeem, ranked by value, with steps and warnings
 - **Perks**: see whether the credits you really use cover the annual fee
 - **Which card to use**: a cheat sheet for everyday spending
+- **Beat the system**: which cards to get and how much to put on each, from income and credit score. Also what you get back per $100, savings calculators, a playbook, and the lines not to cross
 - **Make a plan**: steps toward cash, gifts, a purchase or a trip, including whether a new card makes sense
 - **Basics**: plain-English rules and definitions
 

@@ -137,9 +137,23 @@ tfoot td { font-weight: 700; border-bottom: 0; }
 .pick dt { font-size: .83rem; color: var(--muted); } .pick dd { margin: 0; font-weight: 650; }
 .terms { margin: 0; } .terms dt { font-weight: 700; margin-top: 16px; } .terms dd { margin: 2px 0 0; max-width: 66ch; color: var(--muted); }
 
+/* Beat the system */
+.ladder { margin-top: 18px; } .ladder > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 9px 0; }
+.ladder b { font: 700 1.05rem var(--round); font-variant-numeric: tabular-nums; }
+.level { margin: 24px 0 8px; color: var(--muted); font-size: .92rem; }
+.play { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; border-top: 1px solid var(--line); }
+.play > input { width: 19px; height: 19px; accent-color: var(--blue); margin: 17px 0 0; } .play .way { border-top: 0; }
+.way .amount small { display: block; font: 400 .8rem var(--body); color: var(--muted); }
+
 @media (max-width: 860px) {
   .split { grid-template-columns: minmax(0, 1fr); } .board { position: static; }
   .top-row { flex-direction: column; align-items: stretch; gap: 0; } .brand { padding: 10px 0 2px; } nav { margin: 0 -20px; padding: 0 12px; } nav a { padding: 10px 9px 9px; }
+}
+@media (max-width: 620px) {
+  .cards thead { display: none; }
+  .cards tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .cards td { border: 0; padding: 0; } .cards td:not(.r) { grid-column: 1 / -1; } .cards .r { text-align: left; font-weight: 650; margin-top: 6px; }
+  .cards .r::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
 }
 @media (max-width: 520px) { .steps > li { grid-template-columns: minmax(0, 1fr); gap: 4px; } .panel { padding: 17px; } main { padding-top: 26px; } }
 @media print { .top, .foot, form, .board { display: none; } }
